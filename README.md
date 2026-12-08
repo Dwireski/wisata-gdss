@@ -1,36 +1,36 @@
 # GDSS Wisata
 
-Sistem pendukung keputusan (Decision Support System) untuk pemilihan destinasi wisata terbaik menggunakan metode GDSS (Group Decision Support System) berbasis TOPSIS dan konsensus Borda.
+Sistem pendukung keputusan kelompok (**Group Decision Support System**) untuk pemilihan destinasi wisata terbaik menggunakan metode **TOPSIS** per decision maker dan konsensus **Borda Count**.
 
 ## Tentang Proyek
 
-Aplikasi ini dibuat dengan Laravel untuk membantu beberapa decision maker dalam menilai alternatif destinasi wisata berdasarkan kriteria yang telah ditentukan. Hasil penilaian dari masing-masing user kemudian dihitung menggunakan metode TOPSIS, lalu disatukan dengan konsensus Borda agar menghasilkan keputusan akhir yang lebih objektif dan terukur.
+Aplikasi ini dibangun dengan Laravel untuk membantu beberapa decision maker menilai alternatif destinasi wisata berdasarkan kriteria yang telah ditentukan. Hasil penilaian setiap decision maker dihitung menggunakan metode TOPSIS, lalu digabungkan dengan konsensus Borda Count untuk menghasilkan peringkat keputusan kelompok yang terukur.
 
 ## Fitur Utama
 
-- Manajemen pengguna dan role
-- Data alternatif destinasi wisata
-- Input kriteria dan bobot
-- Penilaian per user berdasarkan kriteria
-- Perhitungan TOPSIS per decision maker
-- Konsensus hasil akhir menggunakan Borda Count
-- Dashboard hasil evaluasi dan ranking
-- Proteksi akses berdasarkan peran (Ketua / Bendahara / Koordinator)
+- Halaman publik hasil keputusan kelompok dan ringkasan destinasi
+- Ekspor laporan hasil evaluasi ke PDF (halaman publik & internal)
+- Manajemen alternatif destinasi wisata beserta foto destinasi (khusus Ketua)
+- Penilaian per decision maker berdasarkan kriteria
+- Perhitungan dan visualisasi ranking TOPSIS per decision maker
+- Konsensus hasil akhir menggunakan Borda Count (jalankan & reset oleh Ketua)
+- Manajemen profil pengguna, foto profil, dan ubah password
+- Proteksi akses berdasarkan peran (`ketua`, `bendahara`, `koordinator`)
 
 ## Role Pengguna
 
-- Ketua Panitia
-- Bendahara
-- Koordinator Acara
+- **Ketua Panitia** (`ketua`)
+- **Bendahara** (`bendahara`)
+- **Koordinator Acara** (`koordinator`)
 
 ## Teknologi
 
-- PHP 8.3
+- PHP 8.3+
 - Laravel 13
-- MySQL / database Laravel default
-- Bootstrap / Blade Views
-- Composer
-- Vite
+- `barryvdh/laravel-dompdf` (ekspor PDF)
+- Blade Views dengan CSS & JavaScript internal (langsung jalan tanpa perlu build aset frontend)
+- SQLite (default `.env.example`) atau MySQL
+- Composer & PHPUnit 12
 
 ## Persyaratan
 
@@ -38,15 +38,14 @@ Pastikan perangkat Anda sudah memiliki:
 
 - PHP 8.3+
 - Composer
-- Node.js dan npm
-- Database MySQL atau SQLite untuk lokal development
+- SQLite (atau MySQL)
 
 ## Instalasi
 
 1. Clone repository
 
 ```bash
-git clone <url-repository>
+git clone https://github.com/Dwireski/wisata-gdss.git
 cd wisata-gdss
 ```
 
@@ -56,48 +55,25 @@ cd wisata-gdss
 composer install
 ```
 
-3. Install dependency frontend
-
-```bash
-npm install
-```
-
-4. Copy file environment
+3. Salin file environment
 
 ```bash
 cp .env.example .env
 ```
 
-5. Generate application key
+4. Generate application key
 
 ```bash
 php artisan key:generate
 ```
 
-6. Konfigurasi database di file `.env`
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=wisata_gdss
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-7. Jalankan migrasi dan seeder
+5. Siapkan database (`DB_CONNECTION=sqlite` adalah bawaan di `.env.example`; ubah konfigurasi `DB_*` di `.env` jika ingin menggunakan MySQL), lalu jalankan migrasi dan seeder
 
 ```bash
 php artisan migrate --seed
 ```
 
-8. Build assets frontend
-
-```bash
-npm run build
-```
-
-9. Jalankan aplikasi
+6. Jalankan aplikasi
 
 ```bash
 php artisan serve
@@ -109,23 +85,31 @@ Buka aplikasi di browser:
 http://127.0.0.1:8000
 ```
 
+## Pengujian
+
+Jalankan suite pengujian PHPUnit:
+
+```bash
+php artisan test
+```
+
 ## Akun Default Seeder
 
 Setelah menjalankan `php artisan migrate --seed`, akun berikut tersedia:
 
-- Ketua Panitia
-    - Email: `ketua@gdss.test`
-    - Password: `password`
+- **Ketua Panitia**
+  - Email: `ketua@gdss.test`
+  - Password: `password`
 
-- Bendahara
-    - Email: `bendahara@gdss.test`
-    - Password: `password`
+- **Bendahara**
+  - Email: `bendahara@gdss.test`
+  - Password: `password`
 
-- Koordinator Acara
-    - Email: `koordinator@gdss.test`
-    - Password: `password`
+- **Koordinator Acara**
+  - Email: `koordinator@gdss.test`
+  - Password: `password`
 
-Catatan: sebelum dipakai untuk demo/production, sebaiknya ganti password dan email default.
+Catatan: sebelum dipakai untuk demo atau hosting, segera ganti password bawaan melalui menu **Ubah password**.
 
 ## Struktur Proyek
 
@@ -133,6 +117,7 @@ Catatan: sebelum dipakai untuk demo/production, sebaiknya ganti password dan ema
 app/
   Http/Controllers/
   Models/
+  Providers/
   Services/
   Support/
 config/
@@ -145,17 +130,18 @@ tests/
 
 ## Alur Kerja Aplikasi
 
-1. Ketua atau admin mengelola destinasi wisata.
-2. Setiap user melakukan penilaian terhadap alternatif berdasarkan kriteria.
-3. Sistem menghitung hasil TOPSIS per user.
-4. Ketua menjalankan konsensus untuk menghasilkan keputusan akhir.
-5. Hasil akhir ditampilkan dalam ranking terbaik.
+1. Ketua mengelola daftar alternatif destinasi wisata.
+2. Setiap decision maker melakukan penilaian terhadap alternatif pada kriteria DM (`C3`–`C5`).
+3. Sistem menghitung skor TOPSIS per decision maker.
+4. Ketua menjalankan konsensus Borda Count untuk menghasilkan peringkat akhir kelompok.
+5. Hasil akhir dapat dilihat di halaman publik/internal maupun diunduh dalam format PDF.
 
 ## Catatan Penting
 
-- Kriteria biaya dan waktu tempuh otomatis dikonversi menjadi skor sebelum dihitung.
-- Hanya Ketua yang dapat menjalankan proses konsensus.
-- Setelah konsensus dijalankan, perubahan data penilaian perlu di-reset terlebih dahulu agar dapat diubah.
+- Kriteria `C1` (Biaya, bobot `0.30`) dan `C2` (Jarak tempuh, bobot `0.20`) otomatis dikonversi menjadi skor 1–5 oleh sistem berdasarkan skala pada `config/gdss.php`.
+- Kriteria `C3` (Daya tarik wisata, bobot `0.25`), `C4` (Fasilitas, bobot `0.15`), dan `C5` (Keamanan dan kenyamanan, bobot `0.10`) diisi oleh masing-masing decision maker.
+- Hanya Ketua yang dapat mengelola destinasi serta menjalankan atau me-reset konsensus.
+- Setelah konsensus dijalankan, perubahan data destinasi atau penilaian memerlukan reset konsensus terlebih dahulu.
 
 ## Lisensi
 

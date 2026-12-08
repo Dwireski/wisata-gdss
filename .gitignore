@@ -30,6 +30,11 @@ Thumbs.db
 /.agents/
 /.claude/
 /anti-slop/
+/AGENTS.md
+/CLAUDE.md
+/boost.json
+/.mcp.json
+/opencode.json
 
 # Raw unreferenced media & runtime user uploads
 /FOTO/
